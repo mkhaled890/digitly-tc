@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const { GoogleGenAI, Type } = require("@google/genai");
+const db = require("./db");
 
 const app = express();
 app.use(cors());
@@ -9,19 +10,339 @@ app.use(express.json());
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-const STORE_CATALOG = `
-CPUs: AMD Ryzen 5 7600 (AM5, 65W, $199), AMD Ryzen 7 7800X3D (AM5, 120W, $389), Intel Core i5-14600K (LGA1700, 125W, $299), Intel Core i7-14700K (LGA1700, 190W, $399)
-Motherboards: MSI B650 Tomahawk Wi-Fi (AM5, DDR5, $199), ASUS ROG Strix X670E-A (AM5, DDR5, $349), MSI PRO B760M-P DDR4 (LGA1700, DDR4, $109), ASUS TUF Gaming Z790-Plus WiFi (LGA1700, DDR5, $229)
-RAM: Corsair Vengeance 32GB DDR5-6000 ($115), G.Skill Trident Z5 Neo 64GB DDR5-6000 ($209), Corsair Vengeance LPX 32GB DDR4-3200 ($68)
-GPUs: NVIDIA RTX 4060 8GB (115W, $299), NVIDIA RTX 4070 Super 12GB (220W, $599), AMD RX 7800 XT 16GB (263W, $499), NVIDIA RTX 4080 Super 16GB (320W, $999)
-Storage: Samsung 990 PRO 1TB NVMe ($99), WD Black SN850X 2TB NVMe ($159), Crucial T700 2TB PCIe 5.0 NVMe ($249)
-PSUs: Corsair RM650 650W ($89), Corsair RM750e 750W ($109), MSI MPG A850G 850W ($139), Corsair RM1000x 1000W ($189)
-`;
+// RBAC helper: blocks non-admin requests to protected routes
+const requireAdmin = (req, res, next) => {
+  const role = req.headers["x-user-role"];
+  if (role !== "admin") {
+    return res.status(403).json({ error: "Access denied: Admins only." });
+  }
+  next();
+};
 
+// Health check
 app.get("/", (req, res) => {
-  res.send("Digitly TC AI Server is running!");
+  res.send("Digitly TC API & AI Server is running!");
 });
 
+// ==========================================
+// 1. AUTHENTICATION (Login & Signup)
+// ==========================================
+app.post("/api/auth/signup", (req, res) => {
+  const { name, email, password } = req.body;
+  if (!name || !email || !password) {
+    return res
+      .status(400)
+      .json({ error: "Name, email, and password are required." });
+  }
+  const q =
+    "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'user')";
+  db.query(
+    q,
+    [name.trim(), email.trim().toLowerCase(), password],
+    (err, result) => {
+      if (err) {
+        if (err.code === "ER_DUP_ENTRY") {
+          return res
+            .status(409)
+            .json({ error: "Email is already registered." });
+        }
+        return res.status(500).json({ error: err.message });
+      }
+      res.status(201).json({
+        user: {
+          id: result.insertId,
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          role: "user",
+        },
+      });
+    },
+  );
+});
+
+app.post("/api/auth/login", (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required." });
+  }
+  const q =
+    "SELECT id, name, email, role, created_at FROM users WHERE email = ? AND password = ?";
+  db.query(q, [email.trim().toLowerCase(), password], (err, data) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (data.length === 0) {
+      return res.status(401).json({ error: "Invalid email or password." });
+    }
+    res.json({ user: data[0] });
+  });
+});
+
+// ==========================================
+// 2. COMPONENTS CRUD (Public GET, Admin CUD)
+// ==========================================
+app.get("/api/components", (req, res) => {
+  db.query(
+    "SELECT * FROM components ORDER BY category, price ASC",
+    (err, data) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json(data);
+    },
+  );
+});
+
+app.post("/api/components", requireAdmin, (req, res) => {
+  const { id, category, name, socket, ramType, wattage, maxWattage, price } =
+    req.body;
+  if (!id || !category || !name || price == null) {
+    return res
+      .status(400)
+      .json({ error: "ID, category, name, and price are required." });
+  }
+  const q = `INSERT INTO components (id, category, name, socket, ramType, wattage, maxWattage, price)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
+  db.query(
+    q,
+    [
+      id.trim(),
+      category,
+      name.trim(),
+      socket || null,
+      ramType || null,
+      wattage || null,
+      maxWattage || null,
+      Number(price),
+    ],
+    (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.status(201).json({ message: "Component added.", id });
+    },
+  );
+});
+
+app.put("/api/components/:id", requireAdmin, (req, res) => {
+  const { category, name, socket, ramType, wattage, maxWattage, price } =
+    req.body;
+  const q = `UPDATE components
+             SET category=?, name=?, socket=?, ramType=?, wattage=?, maxWattage=?, price=?
+             WHERE id=?`;
+  db.query(
+    q,
+    [
+      category,
+      name.trim(),
+      socket || null,
+      ramType || null,
+      wattage || null,
+      maxWattage || null,
+      Number(price),
+      req.params.id,
+    ],
+    (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ message: "Component updated." });
+    },
+  );
+});
+
+app.delete("/api/components/:id", requireAdmin, (req, res) => {
+  db.query("DELETE FROM components WHERE id = ?", [req.params.id], (err) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ message: "Component deleted." });
+  });
+});
+
+// ==========================================
+// 3. SAVED BUILDS CRUD (User & Admin)
+// ==========================================
+app.get("/api/builds", requireAdmin, (req, res) => {
+  const q = `
+    SELECT b.id, b.build_name, b.total_price, b.status, b.created_at,
+           u.name AS user_name, u.email AS user_email,
+           c.name AS cpu_name, m.name AS mobo_name, r.name AS ram_name,
+           g.name AS gpu_name, s.name AS storage_name, p.name AS psu_name
+    FROM saved_builds b
+    JOIN users u ON b.user_id = u.id
+    LEFT JOIN components c ON b.cpu_id = c.id
+    LEFT JOIN components m ON b.mobo_id = m.id
+    LEFT JOIN components r ON b.ram_id = r.id
+    LEFT JOIN components g ON b.gpu_id = g.id
+    LEFT JOIN components s ON b.storage_id = s.id
+    LEFT JOIN components p ON b.psu_id = p.id
+    ORDER BY b.created_at DESC
+  `;
+  db.query(q, (err, data) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(data);
+  });
+});
+
+app.get("/api/builds/user/:userId", (req, res) => {
+  const q = `
+    SELECT b.id, b.build_name, b.total_price, b.status, b.created_at,
+           c.name AS cpu_name, m.name AS mobo_name, r.name AS ram_name,
+           g.name AS gpu_name, s.name AS storage_name, p.name AS psu_name
+    FROM saved_builds b
+    LEFT JOIN components c ON b.cpu_id = c.id
+    LEFT JOIN components m ON b.mobo_id = m.id
+    LEFT JOIN components r ON b.ram_id = r.id
+    LEFT JOIN components g ON b.gpu_id = g.id
+    LEFT JOIN components s ON b.storage_id = s.id
+    LEFT JOIN components p ON b.psu_id = p.id
+    WHERE b.user_id = ?
+    ORDER BY b.created_at DESC
+  `;
+  db.query(q, [req.params.userId], (err, data) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(data);
+  });
+});
+
+app.post("/api/builds", (req, res) => {
+  const {
+    user_id,
+    build_name,
+    cpu_id,
+    mobo_id,
+    ram_id,
+    gpu_id,
+    storage_id,
+    psu_id,
+    total_price,
+  } = req.body;
+  if (!user_id) {
+    return res
+      .status(400)
+      .json({ error: "User ID is required to save a build." });
+  }
+  const q = `INSERT INTO saved_builds
+             (user_id, build_name, cpu_id, mobo_id, ram_id, gpu_id, storage_id, psu_id, total_price)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+  db.query(
+    q,
+    [
+      user_id,
+      build_name || "Custom Build",
+      cpu_id || null,
+      mobo_id || null,
+      ram_id || null,
+      gpu_id || null,
+      storage_id || null,
+      psu_id || null,
+      Number(total_price || 0),
+    ],
+    (err, result) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res
+        .status(201)
+        .json({ id: result.insertId, message: "Build saved to database!" });
+    },
+  );
+});
+
+app.put("/api/builds/:id/status", requireAdmin, (req, res) => {
+  db.query(
+    "UPDATE saved_builds SET status = ? WHERE id = ?",
+    [req.body.status, req.params.id],
+    (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ message: "Build status updated." });
+    },
+  );
+});
+
+app.delete("/api/builds/:id", (req, res) => {
+  db.query("DELETE FROM saved_builds WHERE id = ?", [req.params.id], (err) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ message: "Build deleted." });
+  });
+});
+
+// ==========================================
+// 4. CONTACT INQUIRIES CRUD
+// ==========================================
+app.post("/api/inquiries", (req, res) => {
+  const { user_id, full_name, email, inquiry_type, message } = req.body;
+  if (!full_name || !email || !inquiry_type || !message) {
+    return res.status(400).json({ error: "All inquiry fields are required." });
+  }
+  const q = `INSERT INTO inquiries (user_id, full_name, email, inquiry_type, message)
+             VALUES (?, ?, ?, ?, ?)`;
+  db.query(
+    q,
+    [
+      user_id || null,
+      full_name.trim(),
+      email.trim(),
+      inquiry_type,
+      message.trim(),
+    ],
+    (err, result) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res
+        .status(201)
+        .json({ id: result.insertId, message: "Inquiry submitted!" });
+    },
+  );
+});
+
+app.get("/api/inquiries", requireAdmin, (req, res) => {
+  db.query("SELECT * FROM inquiries ORDER BY created_at DESC", (err, data) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(data);
+  });
+});
+
+app.put("/api/inquiries/:id/status", requireAdmin, (req, res) => {
+  db.query(
+    "UPDATE inquiries SET status = ? WHERE id = ?",
+    [req.body.status, req.params.id],
+    (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ message: "Inquiry status updated." });
+    },
+  );
+});
+
+app.delete("/api/inquiries/:id", requireAdmin, (req, res) => {
+  db.query("DELETE FROM inquiries WHERE id = ?", [req.params.id], (err) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ message: "Inquiry deleted." });
+  });
+});
+
+// ==========================================
+// 5. USERS MANAGEMENT (Admin RBAC)
+// ==========================================
+app.get("/api/users", requireAdmin, (req, res) => {
+  db.query(
+    "SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC",
+    (err, data) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json(data);
+    },
+  );
+});
+
+app.put("/api/users/:id/role", requireAdmin, (req, res) => {
+  db.query(
+    "UPDATE users SET role = ? WHERE id = ?",
+    [req.body.role, req.params.id],
+    (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ message: "User role updated." });
+    },
+  );
+});
+
+app.delete("/api/users/:id", requireAdmin, (req, res) => {
+  db.query("DELETE FROM users WHERE id = ?", [req.params.id], (err) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ message: "User deleted." });
+  });
+});
+
+// ==========================================
+// 6. EXISTING AI ADVISOR ROUTE (Preserved)
+// ==========================================
 app.post("/api/ai-advisor", async (req, res) => {
   console.log("Incoming AI Advisor prompt:", req.body.prompt);
   try {
@@ -29,6 +350,15 @@ app.post("/api/ai-advisor", async (req, res) => {
     if (!prompt || !prompt.trim()) {
       return res.status(400).json({ error: "Prompt is required." });
     }
+
+    // Load live catalog directly from MySQL instead of a hardcoded string
+    const [rows] = await db.promise().query("SELECT * FROM components");
+    const liveCatalog = rows
+      .map(
+        (r) =>
+          `${r.category}: ${r.name} ($${r.price}${r.socket ? `, ${r.socket}` : ""}${r.ramType ? `, ${r.ramType}` : ""}${r.wattage ? `, ${r.wattage}W` : ""}${r.maxWattage ? `, ${r.maxWattage}W PSU` : ""})`,
+      )
+      .join("\n");
 
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
@@ -40,7 +370,7 @@ Always interpret any keyword list, budget number, workload, or brand preference 
 Set badge to "EST. TOTAL: $<total> • <wattage>W PSU" and write a concise summary in notes.
 Populate parts with roles: "Processor (CPU)", "Motherboard", "Graphics (GPU)", "Memory (RAM)", "NVMe Storage", and "Power Supply".
 Only set type to "qa" if the user explicitly asks a direct hardware question without wanting a build—in that case, set badge to "COMPATIBILITY VERIFIED", put the explanation in answer, and list bullet points in recommendations ({ label, detail }).
-Catalog:\n${STORE_CATALOG}`,
+Catalog:\n${liveCatalog}`,
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
@@ -92,8 +422,7 @@ Catalog:\n${STORE_CATALOG}`,
   }
 });
 
-app.listen(process.env.PORT || 5000, () => {
-  console.log(
-    `Digitly TC AI Server running on http://localhost:${process.env.PORT || 5000}`,
-  );
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Digitly TC Server running on http://localhost:${PORT}`);
 });
