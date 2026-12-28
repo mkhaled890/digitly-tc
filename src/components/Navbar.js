@@ -1,20 +1,24 @@
 import React, { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import ReorderIcon from "@mui/icons-material/Reorder";
 import appIcon from "../assets/app_icon.png";
 
 import "../styles/NavBar.css";
 
-function NavBar() {
+function NavBar({ user, onLogout }) {
   const [openLinks, setOpenLinks] = useState(false);
+  const navigate = useNavigate();
 
-  const toggleNavBar = () => {
-    setOpenLinks(!openLinks);
+  const toggleNavBar = () => setOpenLinks(!openLinks);
+
+  const handleSignOut = () => {
+    onLogout();
+    setOpenLinks(false);
+    navigate("/");
   };
 
   return (
     <div className="navbar">
-      {/* Left side: Brand logo + hidden mobile drawer links */}
       <div className="leftSide" id={openLinks ? "open" : "close"}>
         <Link to="/" className="brandLogo">
           <img
@@ -32,7 +36,6 @@ function NavBar() {
           </span>
         </Link>
 
-        {/* Links shown only when mobile menu is toggled open */}
         <div className="hiddenLinks">
           <NavLink to="/" end onClick={toggleNavBar}>
             Home
@@ -56,22 +59,66 @@ function NavBar() {
           <NavLink to="/contact" onClick={toggleNavBar}>
             Contact
           </NavLink>
+          {user ? (
+            <>
+              <NavLink
+                to={user.role === "admin" ? "/admin" : "/dashboard"}
+                onClick={toggleNavBar}
+              >
+                {user.role === "admin" ? "Admin Panel" : "Dashboard"}
+              </NavLink>
+              <button
+                type="button"
+                className="btnSmSecondary"
+                onClick={handleSignOut}
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <NavLink to="/login" onClick={toggleNavBar}>
+              Login
+            </NavLink>
+          )}
         </div>
       </div>
 
-      {/* Right side: Desktop navigation links + mobile menu button */}
       <div className="rightSide">
         <NavLink to="/" end>
           Home
         </NavLink>
         <NavLink to="/services">Services</NavLink>
-
         <NavLink to="/custom-builder">PC Builder</NavLink>
         <NavLink to="/ai-advisor" className="aiNavBadge">
           AI Advisor
         </NavLink>
         <NavLink to="/about">About</NavLink>
         <NavLink to="/contact">Contact</NavLink>
+        {user ? (
+          <>
+            <NavLink to={user.role === "admin" ? "/admin" : "/dashboard"}>
+              {user.role === "admin" ? "Admin Panel" : "Dashboard"}
+            </NavLink>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              style={{
+                display: "inline-flex",
+                background: "transparent",
+                border: "1px solid #262626",
+                color: "#cbd5e1",
+                padding: "6px 12px",
+                borderRadius: 6,
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              Logout
+            </button>
+          </>
+        ) : (
+          <NavLink to="/login">Login</NavLink>
+        )}
 
         <button onClick={toggleNavBar} aria-label="Toggle Menu">
           <ReorderIcon />

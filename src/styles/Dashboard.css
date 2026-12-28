@@ -1,0 +1,200 @@
+.dashboardPage {
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 48px 24px 80px 24px;
+  color: #ffffff;
+  text-align: left;
+}
+
+.dashboardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.dashboardHeader h1 {
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.dashboardSubtitle {
+  color: #94a3b8;
+  font-size: 14px;
+  margin-top: 6px;
+}
+
+.tabBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.tabBtn {
+  background-color: #0a0a0a;
+  color: #cbd5e1;
+  border: 1px solid #262626;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tabBtn:hover {
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.tabBtn.activeTab {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.dashCard {
+  background-color: #0a0a0a;
+  border: 1px solid #1f1f1f;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.dashCard h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.dashTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.dashTable th {
+  background-color: #111111;
+  color: #94a3b8;
+  font-weight: 600;
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid #1f1f1f;
+}
+
+.dashTable td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #171717;
+  color: #e2e8f0;
+  vertical-align: middle;
+}
+
+.dashTable tr:hover td {
+  background-color: rgba(37, 99, 235, 0.06);
+}
+
+.statusBadge {
+  display: inline-block;
+  background-color: rgba(37, 99, 235, 0.16);
+  color: #60a5fa;
+  border: 1px solid rgba(37, 99, 235, 0.4);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adminFormGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.adminFormGrid input,
+.adminFormGrid select,
+.inlineSelect {
+  background-color: #111111;
+  color: #ffffff;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.adminFormGrid input:focus,
+.adminFormGrid select:focus,
+.inlineSelect:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.btnSm {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: 6px;
+}
+
+.btnSm:hover {
+  background-color: #1d4ed8;
+}
+
+.btnSmDanger {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnSmDanger:hover {
+  background-color: #b91c1c;
+}
+
+.btnSmSecondary {
+  background-color: transparent;
+  color: #cbd5e1;
+  border: 1px solid #262626;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: 8px;
+}
+
+.emptyText {
+  color: #64748b;
+  font-size: 14px;
+  padding: 12px 0;
+}
+
+@media only screen and (max-width: 900px) {
+  .adminFormGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media only screen and (max-width: 600px) {
+  .adminFormGrid {
+    grid-template-columns: 1fr;
+  }
+}

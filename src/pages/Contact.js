@@ -6,8 +6,9 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SendIcon from "@mui/icons-material/Send";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import api from "../api";
 
-function Contact() {
+function Contact({ user }) {
   // Form input states
   const location = useLocation();
   const incoming = location.state;
@@ -33,10 +34,21 @@ function Contact() {
   // Tracks form submission confirmation
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!fullName.trim() || !email.trim() || !message.trim()) return;
-    setSubmitted(true);
+    try {
+      await api.post("/inquiries", {
+        user_id: user?.id || null,
+        full_name: fullName,
+        email,
+        inquiry_type: inquiryType,
+        message,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      console.error("Failed to submit inquiry:", err);
+    }
   };
 
   const handleReset = () => {

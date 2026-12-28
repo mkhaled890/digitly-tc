@@ -7,6 +7,7 @@ import BoltIcon from "@mui/icons-material/Bolt";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import BookmarkAddedIcon from "@mui/icons-material/BookmarkAdded";
+import api from "../api";
 
 function CustomBuilder() {
   const savedDraft = JSON.parse(
@@ -123,30 +124,24 @@ function CustomBuilder() {
     sessionStorage.removeItem("digitlyBuilderDraft");
   };
 
-  const handleSaveBuild = () => {
+  const handleSaveBuild = async () => {
     if (!currentUser) return;
-    const existingBuilds = JSON.parse(
-      localStorage.getItem("digitlySavedBuilds") || "[]",
-    );
-    const newBuild = {
-      id: Date.now(),
-      userEmail: currentUser.email,
-      createdAt: new Date().toLocaleDateString(),
-      parts: {
-        cpu: selectedCpu?.name || "None",
-        mobo: selectedMobo?.name || "None",
-        ram: selectedRam?.name || "None",
-        gpu: selectedGpu?.name || "None",
-        storage: selectedStorage?.name || "None",
-        psu: selectedPsu?.name || "None",
-      },
-      totalPrice,
-    };
-    localStorage.setItem(
-      "digitlySavedBuilds",
-      JSON.stringify([newBuild, ...existingBuilds]),
-    );
-    setSaveMessage("Build saved to your Digitly TC account!");
+    try {
+      await api.post("/builds", {
+        user_id: currentUser.id,
+        build_name: `${selectedCpu?.name || "Custom"} Rig`,
+        cpu_id: selectedCpuId || null,
+        mobo_id: selectedMoboId || null,
+        ram_id: selectedRamId || null,
+        gpu_id: selectedGpuId || null,
+        storage_id: selectedStorageId || null,
+        psu_id: selectedPsuId || null,
+        total_price: totalPrice,
+      });
+      setSaveMessage("Build saved to your Digitly TC database account!");
+    } catch (err) {
+      setSaveMessage(err.response?.data?.error || "Failed to save build.");
+    }
     setTimeout(() => setSaveMessage(""), 3500);
   };
 
