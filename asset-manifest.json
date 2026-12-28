@@ -1,0 +1,28 @@
+{
+  "files": {
+    "main.css": "/static/css/main.c027de32.css",
+    "main.js": "/static/js/main.b3352ed9.js",
+    "static/js/453.ea759f02.chunk.js": "/static/js/453.ea759f02.chunk.js",
+    "static/media/news-ssd.jpg": "/static/media/news-ssd.d64a58b0779a0b686520.jpg",
+    "static/media/hero-rig.jpg": "/static/media/hero-rig.797f2c611dfc54d444f9.jpg",
+    "static/media/part-mobo.jpg": "/static/media/part-mobo.9769038e082b7016af19.jpg",
+    "static/media/service-assembly.jpg": "/static/media/service-assembly.38e6941a56d899f32316.jpg",
+    "static/media/news-psu.jpg": "/static/media/news-psu.af88b18088f22b6854d0.jpg",
+    "static/media/part-cpu.jpg": "/static/media/part-cpu.0f8ad0b1596361b1fbce.jpg",
+    "static/media/news-gpu.jpg": "/static/media/news-gpu.2e719ea1d0303f61464d.jpg",
+    "static/media/news-cooler.jpg": "/static/media/news-cooler.b04b0f6f1513f81ede1e.jpg",
+    "static/media/news-ram.jpg": "/static/media/news-ram.9e9e7f3c98eced242504.jpg",
+    "static/media/news-airflow.jpg": "/static/media/news-airflow.42a4b701277cb6ebdffc.jpg",
+    "static/media/part-psuImg.jpg": "/static/media/part-psuImg.5469c34598f05a56c112.jpg",
+    "static/media/part-ssd.jpg": "/static/media/part-ssd.010657ec427e8bcc53d4.jpg",
+    "static/media/app_icon.png": "/static/media/app_icon.8e1ba0008afcb82d9600.png",
+    "index.html": "/index.html",
+    "main.c027de32.css.map": "/static/css/main.c027de32.css.map",
+    "main.b3352ed9.js.map": "/static/js/main.b3352ed9.js.map",
+    "453.ea759f02.chunk.js.map": "/static/js/453.ea759f02.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.c027de32.css",
+    "static/js/main.b3352ed9.js"
+  ]
+}
