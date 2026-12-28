@@ -4,8 +4,27 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import MemoryIcon from "@mui/icons-material/Memory";
 import BoltIcon from "@mui/icons-material/Bolt";
 import api from "../api";
+import { useNavigate } from "react-router-dom";
 
 function AiAdvisor() {
+
+  const navigate = useNavigate();
+
+  const handleTransferToBuilder = () => {
+    if (!aiResult || aiResult.type !== "build") return;
+
+    // Save as a fallback in case the user refreshes the builder page
+    localStorage.setItem(
+      "pendingAiBuild",
+      JSON.stringify(aiResult.parts || []),
+    );
+
+    // Navigate to your Custom Builder route (update "/builder" if your route path is different)
+    navigate("/builder", {
+      state: { aiBuild: aiResult.parts || [], buildTitle: aiResult.title },
+    });
+  };
+
   // Interactive controls + natural language prompt state
   const [promptText, setPromptText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -94,6 +113,14 @@ function AiAdvisor() {
                     </div>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  className="generateBtn"
+                  style={{ marginTop: "20px" }}
+                  onClick={handleTransferToBuilder}
+                >
+                  Transfer to Custom Builder
+                </button>
               </>
             ) : (
               <>

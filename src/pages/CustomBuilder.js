@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "../styles/CustomBuilder.css";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { pcComponents } from "../data/pcComponents";
 import BuildIcon from "@mui/icons-material/Build";
 import BoltIcon from "@mui/icons-material/Bolt";
@@ -9,7 +9,26 @@ import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import BookmarkAddedIcon from "@mui/icons-material/BookmarkAdded";
 import api from "../api";
 
+// Helper to match an AI-generated part name to an item ID in pcComponents
+const findComponentIdByName = (list, targetName) => {
+  if (!targetName || !Array.isArray(list)) return "";
+  const normalize = (str) => str.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const target = normalize(targetName);
+
+  // 1. Exact normalized match
+  const exact = list.find((item) => normalize(item.name) === target);
+  if (exact) return exact.id;
+
+  // 2. Partial match (AI name includes catalog name or vice versa)
+  const partial = list.find((item) => {
+    const itemNorm = normalize(item.name);
+    return target.includes(itemNorm) || itemNorm.includes(target);
+  });
+  return partial ? partial.id : "";
+};
+
 function CustomBuilder() {
+  const location = useLocation();
   const savedDraft = JSON.parse(
     sessionStorage.getItem("digitlyBuilderDraft") || "{}",
   );
@@ -24,8 +43,80 @@ function CustomBuilder() {
   const [selectedPsuId, setSelectedPsuId] = useState(savedDraft.psu || "");
   const [saveMessage, setSaveMessage] = useState("");
 
-  // Check if a user session exists (ready for Express/MySQL auth later)
+  // Check if a user session exists
   const currentUser = JSON.parse(localStorage.getItem("digitlyUser") || "null");
+
+  // Auto-populate dropdowns when transferred from AI Advisor
+  useEffect(() => {
+    const incomingParts =
+      location.state?.aiBuild ||
+      JSON.parse(localStorage.getItem("pendingAiBuild") || "null");
+
+    if (!incomingParts || !Array.isArray(incomingParts)) return;
+
+    let matchedCount = 0;
+
+    incomingParts.forEach((part) => {
+      const role = (part.role || "").toLowerCase();
+      const name = part.name || "";
+
+      if (role.includes("cpu") || role.includes("processor")) {
+        const id = findComponentIdByName(pcComponents.cpus, name);
+        if (id) {
+          setSelectedCpuId(id);
+          matchedCount++;
+        }
+      } else if (role.includes("mobo") || role.includes("motherboard")) {
+        const id = findComponentIdByName(pcComponents.motherboards, name);
+        if (id) {
+          setSelectedMoboId(id);
+          matchedCount++;
+        }
+      } else if (role.includes("ram") || role.includes("memory")) {
+        const id = findComponentIdByName(pcComponents.ram, name);
+        if (id) {
+          setSelectedRamId(id);
+          matchedCount++;
+        }
+      } else if (
+        role.includes("gpu") ||
+        role.includes("graphics") ||
+        role.includes("video")
+      ) {
+        const id = findComponentIdByName(pcComponents.gpus, name);
+        if (id) {
+          setSelectedGpuId(id);
+          matchedCount++;
+        }
+      } else if (
+        role.includes("storage") ||
+        role.includes("ssd") ||
+        role.includes("nvme")
+      ) {
+        const id = findComponentIdByName(pcComponents.storage, name);
+        if (id) {
+          setSelectedStorageId(id);
+          matchedCount++;
+        }
+      } else if (role.includes("psu") || role.includes("power")) {
+        const id = findComponentIdByName(pcComponents.psus, name);
+        if (id) {
+          setSelectedPsuId(id);
+          matchedCount++;
+        }
+      }
+    });
+
+    if (matchedCount > 0) {
+      setSaveMessage(
+        `AI build transferred! (${matchedCount}/${incomingParts.length} parts matched)`,
+      );
+      setTimeout(() => setSaveMessage(""), 4500);
+    }
+
+    // Clear pending build so future refreshes don't overwrite manual edits
+    localStorage.removeItem("pendingAiBuild");
+  }, [location.state]);
 
   // Keep selections saved across route changes
   useEffect(() => {
