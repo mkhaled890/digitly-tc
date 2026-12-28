@@ -20,7 +20,7 @@ function AiAdvisor() {
     );
 
     // Navigate to your Custom Builder route (update "/builder" if your route path is different)
-    navigate("/builder", {
+    navigate("/custom-builder", {
       state: { aiBuild: aiResult.parts || [], buildTitle: aiResult.title },
     });
   };
