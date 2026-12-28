@@ -3,6 +3,7 @@ import "../styles/AiAdvisor.css";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import MemoryIcon from "@mui/icons-material/Memory";
 import BoltIcon from "@mui/icons-material/Bolt";
+import api from "../api";
 
 function AiAdvisor() {
   // Interactive controls + natural language prompt state
@@ -18,13 +19,7 @@ function AiAdvisor() {
 
     setLoading(true);
     try {
-      const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
-      const response = await fetch(`${API_URL}/api/ai-advisor`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: promptText }),
-      });
-      const data = await response.json();
+      const { data } = await api.post("/ai-advisor", { prompt: promptText });
       setAiResult(data);
     } catch (err) {
       console.error("AI Advisor fetch failed:", err);
